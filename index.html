@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-Pop Math Sleigh Ride - Tablas del 2 y 3</title>
+    <!-- Incluyendo Tailwind CSS para un diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* Fuente K-Pop inspirada en el ambiente */
+        @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=Nunito:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #FF69B4 0%, #8A2BE2 100%); /* Fondo degradado K-Pop */
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        
+        /* Estilo para el panel principal del juego */
+        .game-panel {
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 8px solid #FFD700; /* Borde de oro navideño */
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            max-width: 90%;
+            width: 500px;
+        }
+
+        /* Estilo para el título del juego */
+        #game-title {
+            font-family: 'Chakra Petch', sans-serif;
+            color: #E91E63; /* Rosa fuerte K-Pop */
+            text-shadow: 2px 2px 0 #FFD700;
+        }
+
+        /* Estilo para los botones de opción */
+        .choice-button {
+            transition: all 0.2s ease-in-out;
+            transform: scale(1);
+            background-color: #9333ea; /* Morado base */
+            border: 3px solid #FFD700;
+        }
+
+        .choice-button:hover {
+            transform: scale(1.05);
+            background-color: #a855f7;
+            box-shadow: 0 4px 15px rgba(147, 51, 234, 0.5);
+        }
+
+        .choice-button:active {
+            transform: scale(0.98);
+        }
+
+        /* Animación de la recompensa */
+        @keyframes sparkle {
+            0% { opacity: 0; transform: scale(0.5) rotate(0deg); }
+            50% { opacity: 1; transform: scale(1.2) rotate(30deg); }
+            100% { opacity: 0; transform: scale(1) rotate(0deg); }
+        }
+
+        .sparkle-animation {
+            animation: sparkle 0.7s ease-out;
+        }
+
+        /* Estilo para el progreso de la guerrera K-Pop */
+        #reward-icon {
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 0 #E91E63;
+        }
+
+        /* Estilo para el icono del corazón (vida) */
+        .heart-icon {
+            color: #FF1493; /* Rosa neón */
+            font-size: 1.5rem;
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <div id="game-container" class="game-panel p-6 rounded-3xl text-center">
+        <!-- Título y Logotipo del Juego -->
+        <h1 id="game-title" class="text-4xl md:text-5xl font-extrabold mb-4">
+            <i class="fas fa-sleigh text-red-500 mr-2"></i> K-Pop Math Sleigh Ride
+        </h1>
+        <p class="text-gray-600 mb-6 text-lg font-semibold">¡Ayuda a la Reina del K-Pop a repartir regalos! ¡Solo tablas del 2 y 3!</p>
+
+        <!-- Barra de Estado: Vidas y Puntuación -->
+        <div class="flex justify-between items-center mb-6 p-3 bg-pink-100 rounded-xl shadow-inner border border-pink-300">
+            <div id="score-display" class="text-xl font-bold text-gray-800">
+                Puntos: <span class="text-red-500">0</span>
+            </div>
+            <div id="lives-display" class="flex items-center space-x-2">
+                <span class="text-xl font-bold text-gray-800">Vidas:</span>
+                <!-- Los corazones se renderizarán aquí -->
+            </div>
+        </div>
+        
+        <!-- Icono de Recompensa (Guerrera K-Pop) -->
+        <div class="mb-6">
+            <i id="reward-icon" class="fas fa-gem text-yellow-500 transition-transform duration-300"></i>
+            <p id="reward-message" class="text-sm font-semibold text-gray-700 mt-1">¡Crea tu equipo K-Pop!</p>
+        </div>
+
+        <!-- Área de la Pregunta Matemática -->
+        <div class="p-6 mb-8 bg-white rounded-2xl shadow-lg border-b-4 border-purple-500">
+            <p id="question-text" class="text-3xl font-bold text-purple-700 mb-4">
+                ¿Cuánto es 2 x 5?
+            </p>
+            <input type="hidden" id="correct-answer" value="10">
+        </div>
+
+        <!-- Área de las Opciones de Respuesta -->
+        <div id="choices-container" class="grid grid-cols-2 gap-4">
+            <!-- Los botones de opción se insertarán aquí -->
+        </div>
+
+        <!-- Área de Mensajes (Feedback al Usuario) -->
+        <div id="feedback-message" class="mt-8 h-10 flex items-center justify-center font-bold text-lg rounded-xl transition-all duration-300">
+            <!-- Los mensajes de "¡Correcto!" o "¡Incorrecto!" aparecerán aquí -->
+        </div>
+
+        <!-- Botón de Reinicio (oculto al inicio) -->
+        <button id="restart-button" class="hidden mt-6 w-full py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xl shadow-lg transition-colors duration-200" onclick="startGame()">
+            ¡Volver a Empezar!
+        </button>
+
+    </div>
+
+    <script type="module">
+        // --- Variables Globales del Juego ---
+        const CHOICES_COUNT = 4;
+        const MAX_LIVES = 3;
+        const REWARD_INTERVAL = 5; // Obtener una recompensa cada 5 aciertos
+        
+        let score = 0;
+        let lives = MAX_LIVES;
+        let correctStreak = 0;
+
+        // --- Elementos del DOM ---
+        const scoreDisplay = document.querySelector('#score-display span');
+        const livesDisplay = document.getElementById('lives-display');
+        const questionText = document.getElementById('question-text');
+        const correctAnswerInput = document.getElementById('correct-answer');
+        const choicesContainer = document.getElementById('choices-container');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const restartButton = document.getElementById('restart-button');
+        const rewardIcon = document.getElementById('reward-icon');
+        const rewardMessage = document.getElementById('reward-message');
+
+        // --- Recompensas de Guerreras K-Pop Navideñas ---
+        const rewards = [
+            { icon: 'fas fa-snowman', name: 'Snow Princess', message: "¡Guerrera Snow Princess desbloqueada!" },
+            { icon: 'fas fa-gift', name: 'Gift Master', message: "¡Guerrera Gift Master se une al equipo!" },
+            { icon: 'fas fa-crown', name: 'Ice Queen', message: "¡La Ice Queen está en tu equipo!" },
+            { icon: 'fas fa-star', name: 'Star Leader', message: "¡Líder Estelar K-Pop lista para el escenario!" },
+            { icon: 'fas fa-candy-cane', name: 'Candy Warrior', message: "¡Guerrera del Bastón de Caramelo!" },
+            // Después de la 5ta recompensa, el mensaje se repite o se vuelve más épico
+        ];
+        let currentRewardIndex = 0;
+
+        // --- Funciones de Utilidad ---
+
+        /**
+         * Genera un número aleatorio entre min (inclusive) y max (exclusivo).
+         * @param {number} min
+         * @param {number} max
+         * @returns {number}
+         */
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min)) + min;
+        }
+
+        /**
+         * Genera un array de números incorrectos para las opciones de respuesta.
+         * Asegura que los incorrectos sean distintos entre sí y del correcto.
+         * @param {number} correctAns - La respuesta correcta.
+         * @param {number} count - Número de respuestas incorrectas a generar.
+         * @returns {number[]} - Array de respuestas incorrectas.
+         */
+        function generateIncorrectAnswers(correctAns, count) {
+            const incorrects = new Set();
+            const minResult = 2; // Resultado mínimo posible (2x1)
+            const maxResult = 30; // Resultado máximo posible (3x10)
+
+            while (incorrects.size < count) {
+                let potentialAnswer = getRandomInt(minResult, maxResult + 1);
+                
+                // Evita que el incorrecto sea el mismo que el correcto
+                if (potentialAnswer !== correctAns) {
+                    incorrects.add(potentialAnswer);
+                }
+            }
+            return Array.from(incorrects);
+        }
+
+        // --- Funciones de Renderizado ---
+
+        /**
+         * Actualiza el contador de vidas en el DOM con iconos de corazón.
+         */
+        function renderLives() {
+            livesDisplay.innerHTML = `<span class="text-xl font-bold text-gray-800">Vidas:</span>`;
+            for (let i = 0; i < MAX_LIVES; i++) {
+                const iconClass = i < lives ? 'fas fa-heart heart-icon' : 'far fa-heart heart-icon opacity-50';
+                livesDisplay.innerHTML += `<i class="${iconClass}"></i>`;
+            }
+        }
+
+        /**
+         * Genera una nueva pregunta de multiplicación (solo tablas del 2 o 3).
+         */
+        function generateQuestion() {
+            // El factor 'a' siempre es 2 o 3
+            const factorA = getRandomInt(0, 2) === 0 ? 2 : 3; 
+            // El factor 'b' es del 1 al 10
+            const factorB = getRandomInt(1, 11); 
+            
+            const answer = factorA * factorB;
+
+            questionText.textContent = `¿Cuánto es ${factorA} x ${factorB}?`;
+            correctAnswerInput.value = answer;
+
+            // Generar respuestas (1 correcta + 3 incorrectas)
+            const incorrects = generateIncorrectAnswers(answer, CHOICES_COUNT - 1);
+            const choices = [...incorrects, answer];
+
+            // Mezclar las opciones aleatoriamente (Algoritmo Fisher-Yates shuffle)
+            for (let i = choices.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [choices[i], choices[j]] = [choices[j], choices[i]];
+            }
+
+            renderChoices(choices, answer);
+        }
+
+        /**
+         * Renderiza los botones de opción en el DOM.
+         * @param {number[]} choices - Array de números de las opciones.
+         * @param {number} correctAns - La respuesta correcta.
+         */
+        function renderChoices(choices, correctAns) {
+            choicesContainer.innerHTML = '';
+            choices.forEach(choice => {
+                const button = document.createElement('button');
+                button.textContent = choice;
+                button.classList.add('choice-button', 'text-white', 'py-4', 'rounded-xl', 'text-2xl', 'font-extrabold', 'shadow-xl');
+                
+                // Asignar el event listener
+                button.addEventListener('click', () => checkAnswer(choice, correctAns, button));
+
+                choicesContainer.appendChild(button);
+            });
+        }
+
+        /**
+         * Muestra un mensaje temporal de feedback.
+         * @param {string} message - El texto a mostrar.
+         * @param {string} colorClass - Clase de color para el fondo (ej: 'bg-green-500').
+         */
+        function showFeedback(message, colorClass) {
+            feedbackMessage.textContent = message;
+            feedbackMessage.className = `mt-8 h-10 flex items-center justify-center font-bold text-lg rounded-xl transition-all duration-300 ${colorClass}`;
+            
+            // Ocultar el mensaje después de 1.5 segundos
+            setTimeout(() => {
+                feedbackMessage.textContent = '';
+                feedbackMessage.className = 'mt-8 h-10 flex items-center justify-center font-bold text-lg rounded-xl transition-all duration-300';
+            }, 1500);
+        }
+
+        // --- Lógica del Juego ---
+
+        /**
+         * Verifica la respuesta seleccionada por el usuario.
+         * @param {number} selectedAnswer - La respuesta que el usuario hizo clic.
+         * @param {number} correctAns - La respuesta correcta.
+         * @param {HTMLElement} button - El botón que fue presionado.
+         */
+        function checkAnswer(selectedAnswer, correctAns, button) {
+            // Deshabilitar todos los botones para evitar doble clic
+            document.querySelectorAll('.choice-button').forEach(btn => btn.disabled = true);
+
+            if (selectedAnswer === correctAns) {
+                // Respuesta Correcta
+                button.classList.remove('bg-purple-700');
+                button.classList.add('bg-green-500', 'ring-4', 'ring-green-300');
+                showFeedback('¡COREOGRAFÍA PERFECTA! (+10 Puntos)', 'bg-green-100 text-green-700');
+                
+                score += 10;
+                correctStreak++;
+                scoreDisplay.textContent = score;
+
+                // Verificar recompensa
+                if (correctStreak % REWARD_INTERVAL === 0) {
+                    unlockReward();
+                }
+
+            } else {
+                // Respuesta Incorrecta
+                button.classList.remove('bg-purple-700');
+                button.classList.add('bg-red-500', 'ring-4', 'ring-red-300');
+                showFeedback('¡OH NO! ¡RITMO PERDIDO!', 'bg-red-100 text-red-700');
+                
+                // Resaltar la respuesta correcta
+                document.querySelectorAll('.choice-button').forEach(btn => {
+                    if (parseInt(btn.textContent) === correctAns) {
+                        btn.classList.add('bg-yellow-400', 'text-gray-900', 'ring-4', 'ring-yellow-200');
+                    }
+                });
+
+                lives--;
+                correctStreak = 0; // Se pierde la racha de aciertos
+
+                renderLives();
+            }
+
+            // Esperar un momento antes de la siguiente pregunta o fin del juego
+            setTimeout(() => {
+                if (lives <= 0) {
+                    gameOver();
+                } else {
+                    generateQuestion();
+                }
+            }, 1500);
+        }
+
+        /**
+         * Desbloquea una nueva recompensa (Guerrera K-Pop)
+         */
+        function unlockReward() {
+            const rewardIndex = currentRewardIndex % rewards.length;
+            const reward = rewards[rewardIndex];
+
+            // Actualizar icono y mensaje
+            rewardIcon.className = `${reward.icon} text-yellow-500`;
+            rewardIcon.classList.add('sparkle-animation');
+            
+            rewardMessage.textContent = reward.message;
+
+            // Limpiar la animación para poder volver a activarla
+            setTimeout(() => {
+                rewardIcon.classList.remove('sparkle-animation');
+            }, 700);
+            
+            // Si supera el número de recompensas, dar un mensaje épico
+            if (currentRewardIndex >= rewards.length) {
+                 rewardMessage.textContent = `¡TU EQUIPO ES LEGENDARIO! ¡${reward.name} se ha mejorado!`;
+            }
+
+            currentRewardIndex++;
+            showFeedback(`¡RECOMPENSA! ¡Has desbloqueado a ${reward.name}!`, 'bg-yellow-100 text-yellow-700');
+        }
+
+        /**
+         * Muestra la pantalla de fin del juego.
+         */
+        function gameOver() {
+            questionText.textContent = `¡FIN DEL PASEO EN TRINEO! 😭`;
+            choicesContainer.innerHTML = `
+                <div class="col-span-2 text-2xl font-extrabold text-red-700 p-4 bg-red-100 rounded-xl shadow-inner">
+                    ¡Ups! Se te acabaron los regalos y las vidas.
+                </div>
+            `;
+            const finalRewardMessage = currentRewardIndex > 0 
+                ? `¡Lograste reclutar a ${currentRewardIndex} guerreras K-Pop! ¡Tu puntuación es ${score}!`
+                : `Tu puntuación final fue ${score}. ¡Necesitas más ritmo!`;
+
+            feedbackMessage.textContent = finalRewardMessage;
+            feedbackMessage.className = 'mt-8 p-4 bg-pink-500 text-white font-extrabold rounded-xl shadow-2xl';
+            
+            restartButton.classList.remove('hidden');
+        }
+
+        /**
+         * Inicia o reinicia el juego.
+         */
+        function startGame() {
+            score = 0;
+            lives = MAX_LIVES;
+            correctStreak = 0;
+            currentRewardIndex = 0;
+
+            scoreDisplay.textContent = score;
+            rewardIcon.className = `fas fa-gem text-yellow-500 transition-transform duration-300`;
+            rewardMessage.textContent = "¡Crea tu equipo K-Pop!";
+            
+            feedbackMessage.textContent = '';
+            feedbackMessage.className = 'mt-8 h-10 flex items-center justify-center font-bold text-lg rounded-xl transition-all duration-300';
+            restartButton.classList.add('hidden');
+
+            renderLives();
+            generateQuestion();
+            
+            // Habilitar botones al inicio
+            document.querySelectorAll('.choice-button').forEach(btn => btn.disabled = false);
+        }
+
+        // --- Inicialización del Juego ---
+        document.addEventListener('DOMContentLoaded', startGame);
+    </script>
+</body>
+</html>
